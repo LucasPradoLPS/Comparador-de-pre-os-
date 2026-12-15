@@ -1,0 +1,23 @@
+# Servidor da API no Render (https://render.com), plano gratuito.
+# No painel do Render: New → Blueprint → escolha este repositório.
+# A chave SERPAPI_KEY é pedida no painel (sync: false) e NUNCA fica no código.
+services:
+  - type: web
+    name: comparador-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips "*" --no-server-header
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: SERPAPI_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: https://lucaspradolps.github.io
+      - key: SERPAPI_DAILY_BUDGET
+        value: "8"
+      - key: GOOGLE_PRIORITY_STORES
+        value: Mercado Livre,Shopee,AliExpress
+      - key: SEARCHES_PER_MINUTE
+        value: "15"

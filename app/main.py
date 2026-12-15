@@ -10,6 +10,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import config
@@ -49,6 +50,8 @@ PUBLIC_ERRORS = {
 
 
 ALLOWED_HOSTS = [h.strip() for h in (config.get("ALLOWED_HOSTS") or "127.0.0.1,localhost").split(",") if h.strip()]
+if config.get("RENDER_EXTERNAL_HOSTNAME"):  # definido automaticamente pelo Render
+    ALLOWED_HOSTS.append(config.get("RENDER_EXTERNAL_HOSTNAME"))
 # Contra DNS rebinding: só aceita requisições endereçadas aos nomes permitidos.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS + ["testserver"])
 
@@ -191,3 +194,17 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+# CORS: só as origens listadas (ex.: a página no GitHub Pages) podem chamar a API pelo navegador.
+# Adicionado por último para ficar por fora e responder às pré-verificações (OPTIONS).
+ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in (config.get("ALLOWED_ORIGINS") or "").split(",") if o.strip()]
+if ALLOWED_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=ALLOWED_ORIGINS,
+        allow_methods=["GET"],
+        allow_headers=["X-Comparador"],
+        allow_credentials=False,
+        max_age=600,
+    )

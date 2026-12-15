@@ -6,6 +6,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 // Segunda barreira (o servidor já filtra): só links http(s).
 // Cabeçalho exigido pela API (impede que outros sites a usem pelo seu navegador).
 const API_HEADERS = {'X-Comparador': '1'};
+// Servidor da API: vazio = mesmo endereço da página; no GitHub Pages vem de config.js.
+const API = String(window.COMPARADOR_API || '').replace(/\/+$/, '');
+const apiUrl = path => new URL(API + path, location.href);
+const onPagesWithoutApi = !API && /\.github\.io$/.test(location.hostname);
 const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } };
 
 // Cor estável por loja (mesma loja, mesma cor).
@@ -27,10 +31,12 @@ const PAGE = 24;
 let inflight = null;       // busca em andamento (cancelada se outra começar)
 
 // ---------- Filtros de fonte ----------
-fetch('/api/stores', {headers: API_HEADERS}).then(r => r.json()).then(list => {
-  $('#opts').insertAdjacentHTML('afterbegin', list.map(s =>
-    `<label class="toggle"><input type="checkbox" class="st" value="${esc(s.key)}" checked><span class="dot"></span>${esc(s.label)}</label>`).join(''));
-});
+if (!onPagesWithoutApi) {
+  fetch(apiUrl('/api/stores'), {headers: API_HEADERS}).then(r => r.json()).then(list => {
+    $('#opts').insertAdjacentHTML('afterbegin', list.map(s =>
+      `<label class="toggle"><input type="checkbox" class="st" value="${esc(s.key)}" checked><span class="dot"></span>${esc(s.label)}</label>`).join(''));
+  }).catch(() => { /* servidor fora do ar: a busca mostra a mensagem */ });
+}
 
 // ---------- Eventos ----------
 $('#f').addEventListener('submit', e => { e.preventDefault(); run(); });
@@ -61,7 +67,7 @@ function skeleton() {
 async function run() {
   const q = $('#q').value.trim(); if (q.length < 2) return;
   const sel = [...document.querySelectorAll('.st:checked')].map(i => i.value);
-  const url = new URL('/api/search', location);
+  const url = apiUrl('/api/search');
   url.searchParams.set('q', q);
   url.searchParams.set('strict', $('#strict').checked);
   url.searchParams.set('used', $('#used').checked);
@@ -69,6 +75,11 @@ async function run() {
   history.replaceState(null, '', '?q=' + encodeURIComponent(q));
   document.title = `${q} · Comparador de Preços`;
   $('#hero').classList.add('compact');
+  if (onPagesWithoutApi) {
+    $('#results').innerHTML = emptyState('Servidor ainda não configurado',
+      'Esta página precisa do servidor de busca. Defina a variável API_URL no repositório (veja o README).');
+    return;
+  }
   // Cancela a busca anterior: a resposta antiga nunca sobrescreve a nova.
   if (inflight) inflight.abort();
   const ctrl = inflight = new AbortController();
@@ -88,7 +99,9 @@ async function run() {
     if (err.name === 'AbortError' || ctrl !== inflight) return;
     $('#status').innerHTML = '';
     const msg = navigator.onLine === false ? 'Sem conexão com a internet.'
-      : err instanceof TypeError ? 'Não foi possível falar com o servidor. Ele está rodando? (.\\run.ps1)'
+      : err instanceof TypeError ? (API
+          ? 'Não foi possível falar com o servidor de busca. Ele pode estar iniciando (o plano gratuito "dorme"); tente de novo em 1 minuto.'
+          : 'Não foi possível falar com o servidor. Ele está rodando? (.\\run.ps1)')
       : err.message;
     $('#results').innerHTML = emptyState('Não foi possível buscar', esc(msg));
   } finally {

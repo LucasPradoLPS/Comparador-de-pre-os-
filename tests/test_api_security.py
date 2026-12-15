@@ -257,3 +257,34 @@ def test_dns_rebinding_blocked(net):
     c = TestClient(main.app, headers={"X-Comparador": "1", "Host": "evil.example"})
     assert c.get("/api/stores").status_code == 400
     assert c.get("/").status_code == 400
+
+
+def test_cors_preflight_allowed_origin(client):
+    from tests.conftest import PAGES
+    r = client.options("/api/search", headers={
+        "Origin": PAGES, "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "x-comparador"})
+    assert r.status_code == 200
+    assert r.headers["access-control-allow-origin"] == PAGES
+    assert "x-comparador" in r.headers["access-control-allow-headers"].lower()
+
+
+def test_cors_get_from_pages(client):
+    from tests.conftest import PAGES
+    r = client.get("/api/stores", headers={"Origin": PAGES})
+    assert r.status_code == 200 and r.headers["access-control-allow-origin"] == PAGES
+
+
+def test_cors_other_origin_refused(client):
+    r = client.options("/api/search", headers={
+        "Origin": "https://evil.example", "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "x-comparador"})
+    assert "access-control-allow-origin" not in r.headers
+    r = client.get("/api/stores", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in r.headers
+
+
+def test_cors_no_post(client):
+    from tests.conftest import PAGES
+    r = client.options("/api/search", headers={"Origin": PAGES, "Access-Control-Request-Method": "POST"})
+    assert r.status_code == 400

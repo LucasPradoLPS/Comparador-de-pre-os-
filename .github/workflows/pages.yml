@@ -1,0 +1,74 @@
+# Publica a página (somente os arquivos estáticos) no GitHub Pages a cada push na main.
+# O servidor da API roda em outro lugar (ex.: Render); o endereço dele vem da variável
+# de repositório API_URL (Settings → Secrets and variables → Actions → Variables).
+# Nenhuma chave vai para o Pages: só HTML, CSS e JS públicos.
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Montar o site estático
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          set -euo pipefail
+          API_URL="${API_URL%/}"
+          # Aceita só um endereço https simples (evita injetar código no config.js).
+          if [ -n "$API_URL" ] && ! [[ "$API_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
+            echo "::error::API_URL inválida: use algo como https://comparador-api.onrender.com"
+            exit 1
+          fi
+          mkdir -p _site/static
+          cp app/static/index.html _site/index.html
+          cp app/static/app.js app/static/app.css _site/static/
+          printf "window.COMPARADOR_API = '%s';\n" "$API_URL" > _site/static/config.js
+          if [ -n "$API_URL" ]; then
+            sed -i "s#connect-src 'self'#connect-src 'self' ${API_URL}#" _site/index.html
+          else
+            echo "::warning::API_URL não definida: a página vai mostrar 'Servidor ainda não configurado'."
+          fi
+          touch _site/.nojekyll
+          ls -R _site
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

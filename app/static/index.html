@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Comparador de Preços</title>
-<link rel="stylesheet" href="/static/app.css?v=5">
+<!-- Política de segurança também para o GitHub Pages (que não envia nossos cabeçalhos).
+     O workflow de publicação acrescenta o endereço do servidor em connect-src. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="static/app.css?v=6">
 </head>
 <body>
 <header class="hero" id="hero">
@@ -56,6 +60,7 @@
 </main>
 
 <footer>Preços das páginas de busca de cada loja; podem mudar a qualquer momento. Frete e cupons não incluídos.</footer>
-<script src="/static/app.js?v=7" defer></script>
+<script src="static/config.js?v=1"></script>
+<script src="static/app.js?v=8" defer></script>
 </body>
 </html>

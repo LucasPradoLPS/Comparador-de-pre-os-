@@ -40,6 +40,31 @@ Uma busca no Google Shopping traz ofertas de várias lojas de uma vez (Mercado L
 
 Se for publicar na internet: rode atrás de um proxy com HTTPS (Caddy ou Nginx), inicie o uvicorn com `--proxy-headers` para o limite por IP funcionar, e configure `SERPAPI_KEY` como variável de ambiente do servidor em vez de arquivo.
 
+## Publicar na internet (GitHub Pages + Render)
+
+O GitHub Pages só hospeda arquivos estáticos, então o site fica em duas partes:
+
+- **Página** (HTML, CSS e JS) no GitHub Pages: https://lucaspradolps.github.io/Comparador-de-pre-os-/
+- **Servidor da API** (Python, guarda a chave do SerpApi) no Render, plano gratuito.
+
+A chave nunca vai para o Pages. A página só conhece o endereço do servidor.
+
+### 1. Servidor no Render
+1. Crie uma conta em https://render.com (pode entrar com o GitHub).
+2. **New → Blueprint** e escolha este repositório. O Render lê o `render.yaml`.
+3. Quando ele pedir `SERPAPI_KEY`, cole a sua chave. Ela fica só no painel do Render.
+4. Ao terminar, copie o endereço do serviço (ex.: `https://comparador-api.onrender.com`).
+
+### 2. Página no GitHub Pages
+1. No repositório: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. **Settings → Secrets and variables → Actions → Variables → New repository variable**:
+   nome `API_URL`, valor = o endereço do Render (sem barra no final).
+3. Em **Actions**, rode o workflow "Publicar no GitHub Pages" (ou faça um push).
+
+O workflow roda os testes, monta o site com o endereço do servidor e publica.
+
+**Observação:** no plano gratuito, o Render "dorme" após 15 minutos sem uso. A primeira busca depois disso pode levar cerca de 1 minuto.
+
 ## Como funciona
 
 - `app/main.py`: API FastAPI. `GET /api/search?q=...` consulta todas as fontes em paralelo, filtra e ordena por preço.

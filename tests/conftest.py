@@ -12,6 +12,8 @@ os.environ["SERPAPI_KEY"] = FAKE_KEY
 os.environ["SERPAPI_DAILY_BUDGET"] = "1000"
 os.environ["SEARCHES_PER_MINUTE"] = "1000"
 os.environ["GOOGLE_PRIORITY_STORES"] = "Mercado Livre,Shopee,AliExpress"
+os.environ["ALLOWED_ORIGINS"] = "https://lucaspradolps.github.io"
+PAGES = "https://lucaspradolps.github.io"
 
 FIX = Path(__file__).parent / "fixtures"
 

@@ -55,6 +55,9 @@ jobs:
           else
             echo "::warning::API_URL não definida: a página vai mostrar 'Servidor ainda não configurado'."
           fi
+          # Versão nova a cada publicação: o navegador não reaproveita arquivos antigos.
+          sed -i -E "s#(static/[a-z]+\.(js|css))\?v=[0-9]+#\1?v=${GITHUB_RUN_NUMBER}#g" _site/index.html
+          grep -o 'static/[a-z]*\.[a-z]*?v=[0-9]*' _site/index.html
           touch _site/.nojekyll
           ls -R _site
 
